@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF090A0F);
         FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
+        web.setBackgroundColor(0xFF090A0F);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
@@ -35,7 +37,15 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setSupportMultipleWindows(false);
+        // Respect the website's mobile viewport instead of scaling it like a desktop page.
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
+        s.setTextZoom(100);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setDefaultTextEncodingName("UTF-8");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
