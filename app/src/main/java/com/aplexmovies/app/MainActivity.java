@@ -1,119 +1,34 @@
 package com.aplexmovies.app;
-
-import android.app.Activity;
-import android.app.DownloadManager;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Bundle;
-import android.os.Environment;
-import android.view.View;
-import android.webkit.*;
-import android.widget.FrameLayout;
-import android.widget.Toast;
-
-public class MainActivity extends Activity {
-    private static final String HOME = "https://aplexmovies.vercel.app/";
-    private static final int PICK_FILE = 101;
-    private WebView web;
-    private ValueCallback<Uri[]> chooser;
-    private View fullscreen;
-    private WebChromeClient.CustomViewCallback fullscreenCallback;
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(0xFF090A0F);
-        getWindow().setNavigationBarColor(0xFF090A0F);
-        FrameLayout root = new FrameLayout(this);
-        web = new WebView(this);
-        web.setBackgroundColor(0xFF090A0F);
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(root);
-
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
-        s.setSupportMultipleWindows(false);
-        // Respect the website's mobile viewport instead of scaling it like a desktop page.
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(false);
-        s.setTextZoom(100);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setDisplayZoomControls(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setDefaultTextEncodingName("UTF-8");
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                String host = u.getHost() == null ? "" : u.getHost();
-                if ("aplexmovies.vercel.app".equals(host) || host.endsWith(".aplexmovies.vercel.app")) return false;
-                if ("http".equals(u.getScheme()) || "https".equals(u.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
-                    return true;
-                }
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
-                return true;
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                if (chooser != null) chooser.onReceiveValue(null);
-                chooser = cb;
-                try { startActivityForResult(p.createIntent(), PICK_FILE); return true; }
-                catch (Exception e) { chooser = null; return false; }
-            }
-            @Override public void onShowCustomView(View v, CustomViewCallback cb) {
-                if (fullscreen != null) { cb.onCustomViewHidden(); return; }
-                fullscreen = v; fullscreenCallback = cb;
-                ((FrameLayout)findViewById(android.R.id.content)).addView(v, new FrameLayout.LayoutParams(-1,-1));
-                web.setVisibility(View.GONE);
-            }
-            @Override public void onHideCustomView() { hideFullscreen(); }
-        });
-        web.setDownloadListener((url, agent, disposition, mime, size) -> {
-            try {
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setMimeType(mime);
-                req.addRequestHeader("User-Agent", agent);
-                String cookie = CookieManager.getInstance().getCookie(url);
-                if (cookie != null) req.addRequestHeader("Cookie", cookie);
-                String name = URLUtil.guessFileName(url, disposition, mime);
-                req.setTitle(name);
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-                Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) { Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show(); }
-        });
-        if (state == null) web.loadUrl(HOME); else web.restoreState(state);
-    }
-
-    private void hideFullscreen() {
-        if (fullscreen == null) return;
-        ((FrameLayout)findViewById(android.R.id.content)).removeView(fullscreen);
-        fullscreen = null; web.setVisibility(View.VISIBLE);
-        if (fullscreenCallback != null) fullscreenCallback.onCustomViewHidden();
-        fullscreenCallback = null;
-    }
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == PICK_FILE && chooser != null) {
-            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
-            chooser = null;
-        }
-    }
-    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-    @Override public void onBackPressed() {
-        if (fullscreen != null) hideFullscreen();
-        else if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
-    }
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.Uri;import android.os.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;import org.json.*;import java.net.*;import java.io.*;import java.util.*;
+/** Native Android UI. No website HTML/CSS/JS is loaded for catalogue screens. */
+public class MainActivity extends Activity{
+ static final String API="https://api.themoviedb.org/3",KEY="2e45f250dd9649f9c4ac88eb2f62a624",IMG="https://image.tmdb.org/t/p/";static final int BG=0xff090a0f,P=0xff121827,R=0xffe50935,W=0xfff5f7fc,M=0xff9aa6ba;
+ LinearLayout root,body,grid;EditText search;String media="movie",query="",sort="popularity.desc";int page=1,total=1;boolean busy=false;ArrayList<JSONObject> items=new ArrayList<>();int id;String type="movie";
+ int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(12));return d;}
+ TextView txt(String s,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(null,1);return v;}
+ LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+ TextView btn(String s,Runnable run){TextView v=txt(s,13,W,true);v.setGravity(17);v.setPadding(dp(12),dp(12),dp(12),dp(12));v.setBackground(shape(R));v.setOnClickListener(x->run.run());return v;}
+ void setup(){root=col();root.setBackgroundColor(BG);setContentView(root);TextView brand=txt("  APLEX  MOVIES",21,W,true);brand.setPadding(dp(16),dp(16),0,dp(16));brand.setBackgroundColor(0xff0d1320);root.addView(brand);ScrollView sc=new ScrollView(this);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));body=col();body.setPadding(dp(16),dp(16),dp(16),dp(20));sc.addView(body);}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);home();checkUpdate();}
+ void home(){setup();body.addView(txt("● APLEX CINEMA / DISCOVER SOMETHING WORTH WATCHING",10,R,true));TextView h=txt("Popular movies.",27,W,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);body.addView(h,p);
+ search=new EditText(this);search.setSingleLine(true);search.setTextColor(W);search.setHintTextColor(M);search.setHint("Search movies and TV shows…");search.setPadding(dp(12),0,dp(12),0);search.setBackground(shape(P));p=new LinearLayout.LayoutParams(-1,dp(50));p.topMargin=dp(16);body.addView(search,p);TextView s=btn("SEARCH",()->searchNow());p=new LinearLayout.LayoutParams(-1,dp(44));p.topMargin=dp(8);body.addView(s,p);search.setOnEditorActionListener((v,a,e)->{searchNow();return true;});
+ LinearLayout tabs=row();TextView m=txt("MOVIES",13,W,true),t=txt("TV SHOWS",13,W,true);m.setGravity(17);t.setGravity(17);m.setBackground(shape(media.equals("movie")?R:P));t.setBackground(shape(media.equals("tv")?R:P));tabs.addView(m,new LinearLayout.LayoutParams(0,dp(42),1));p=new LinearLayout.LayoutParams(0,dp(42),1);p.leftMargin=dp(8);tabs.addView(t,p);p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(16);body.addView(tabs,p);m.setOnClickListener(v->{media="movie";page=1;items.clear();home();});t.setOnClickListener(v->{media="tv";page=1;items.clear();home();});
+ LinearLayout controls=row();TextView sortBtn=txt("SORT: "+sortLabel()+" ▾",12,W,true);sortBtn.setPadding(dp(10),dp(10),dp(10),dp(10));sortBtn.setBackground(shape(P));sortBtn.setOnClickListener(v->new AlertDialog.Builder(this).setItems(new String[]{"Most popular","Newest first","Highest rated"},(d,n)->{sort=n==0?"popularity.desc":n==1?"primary_release_date.desc":"vote_average.desc";page=1;items.clear();home();}).show());controls.addView(sortBtn);TextView filters=txt("  FILTERS ▾",12,W,true);filters.setPadding(dp(10),dp(10),dp(10),dp(10));filters.setOnClickListener(v->filterDialog());controls.addView(filters);p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(12);body.addView(controls,p);grid=col();p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(14);body.addView(grid,p);load();}
+ String sortLabel(){return sort.equals("popularity.desc")?"POPULAR":sort.equals("primary_release_date.desc")?"NEWEST":"TOP RATED";}
+ void searchNow(){query=search.getText().toString().trim();page=1;items.clear();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);load();}
+ void filterDialog(){LinearLayout box=col();EditText y=new EditText(this),l=new EditText(this);y.setHint("Release year (e.g. 2025)");l.setHint("Language code (e.g. en)");box.addView(y);box.addView(l);new AlertDialog.Builder(this).setTitle("Filter titles").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,n)->{page=1;items.clear();load(y.getText().toString().trim(),l.getText().toString().trim());}).setNeutralButton("Reset",(d,n)->{page=1;items.clear();load();}).show();}
+ void load(){load("","");}void load(String year,String lang){if(busy)return;busy=true;grid.removeAllViews();grid.addView(txt("Loading titles…",14,M,false));String path=query.isEmpty()?"/discover/"+media:"/search/"+media;String extra=query.isEmpty()?"&sort_by="+sort:"&query="+enc(query);if(!year.isEmpty())extra+="&primary_release_year="+enc(year);if(!lang.isEmpty())extra+="&with_original_language="+enc(lang);String url=API+path+"?api_key="+KEY+"&include_adult=false&page="+page+extra;new Thread(()->{try{JSONObject data=get(url);JSONArray a=data.optJSONArray("results");runOnUiThread(()->{busy=false;grid.removeAllViews();if(page==1)items.clear();if(a!=null)for(int i=0;i<a.length();i++)items.add(a.optJSONObject(i));total=data.optInt("total_pages",1);if(items.isEmpty())grid.addView(txt("No titles found. Try another search or filter.",14,M,false));else render();if(page<total){TextView more=btn("LOAD MORE TITLES",()->{page++;load(year,lang);});LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(46));p.topMargin=dp(14);grid.addView(more,p);}});}catch(Exception e){runOnUiThread(()->{busy=false;grid.removeAllViews();grid.addView(txt("Unable to load titles. Check your connection.",14,0xffff8998,false));});}}).start();}
+ void render(){for(int i=0;i<items.size();i+=2){LinearLayout r=row();for(int j=i;j<Math.min(i+2,items.size());j++){JSONObject o=items.get(j);LinearLayout c=col();c.setPadding(dp(8),dp(8),dp(8),dp(8));c.setBackground(shape(P));TextView poster=txt("APLEX",14,W,true);poster.setGravity(17);poster.setBackground(shape(0xff202d42));c.addView(poster,new LinearLayout.LayoutParams(-1,dp(205)));loadPoster(o.optString("poster_path",""),poster);String name=o.optString("title",o.optString("name","Untitled"));TextView title=txt(name,14,W,true);title.setMaxLines(2);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);c.addView(title,p);String date=o.optString("release_date",o.optString("first_air_date",""));c.addView(txt("★ "+String.format(Locale.US,"%.1f",o.optDouble("vote_average"))+"  "+(date.length()>3?date.substring(0,4):"—"),11,M,false));c.setOnClickListener(v->open(o));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);if(j>i)cp.leftMargin=dp(10);r.addView(c,cp);}if(items.size()%2==1&&i==items.size()-1)r.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(12);grid.addView(r,rp);}}
+ void loadPoster(String path,TextView v){if(path.isEmpty())return;new Thread(()->{try{Bitmap b=BitmapFactory.decodeStream(new URL(IMG+"w500"+path).openStream());runOnUiThread(()->{if(b!=null){v.setText("");v.setBackground(new BitmapDrawable(getResources(),b));}});}catch(Exception ignored){}}).start();}
+ void open(JSONObject o){id=o.optInt("id");type=o.optString("media_type",media);if(!type.equals("tv")&&!type.equals("movie"))type=media;new Thread(()->{try{JSONObject d=get(API+"/"+type+"/"+id+"?api_key="+KEY+"&append_to_response=videos,credits,images,recommendations");runOnUiThread(()->details(d));}catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Unable to load details",0).show());}}).start();}
+ void details(JSONObject d){setup();TextView back=txt("‹ BACK TO LIBRARY",13,W,true);back.setOnClickListener(v->home());body.addView(back);String name=d.optString("title",d.optString("name","Title"));TextView h=txt(name,27,W,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(18);body.addView(h,p);body.addView(txt("★ "+String.format(Locale.US,"%.1f",d.optDouble("vote_average"))+"  "+d.optString("release_date",d.optString("first_air_date","")),12,M,false));TextView overview=txt(d.optString("overview","Synopsis unavailable."),15,W,false);p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(18);body.addView(overview,p);p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(20);body.addView(txt("DETAILS",12,R,true),p);body.addView(txt("Original language: "+d.optString("original_language","—"),13,M,false));JSONArray genres=d.optJSONArray("genres");if(genres!=null){StringBuilder g=new StringBuilder("Genres: ");for(int i=0;i<genres.length();i++){if(i>0)g.append(" · ");g.append(genres.optJSONObject(i).optString("name"));}body.addView(txt(g.toString(),13,M,false));}
+ if(type.equals("movie")){TextView play=btn("▶ PLAY MOVIE",()->play("movie/"+id));p=new LinearLayout.LayoutParams(-1,dp(50));p.topMargin=dp(20);body.addView(play,p);}else{JSONArray ss=d.optJSONArray("seasons");ArrayList<Integer> nums=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();if(ss!=null)for(int i=0;i<ss.length();i++){JSONObject z=ss.optJSONObject(i);if(z.optInt("season_number")>0){nums.add(z.optInt("season_number"));labels.add(z.optString("name","Season "+z.optInt("season_number")));}}Spinner sp=new Spinner(this);sp.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));body.addView(sp);TextView play=btn("PLAY EPISODE 1",()->play("tv/"+id+"/"+(nums.isEmpty()?1:nums.get(sp.getSelectedItemPosition()))+"/1"));p=new LinearLayout.LayoutParams(-1,dp(48));p.topMargin=dp(14);body.addView(play,p);}
+ JSONArray videos=d.optJSONObject("videos")!=null?d.optJSONObject("videos").optJSONArray("results"):null;if(videos!=null)for(int i=0;i<videos.length();i++){JSONObject v=videos.optJSONObject(i);if("Trailer".equalsIgnoreCase(v.optString("type"))&&"YouTube".equalsIgnoreCase(v.optString("site"))){String k=v.optString("key");TextView trailer=btn("WATCH TRAILER",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://youtube.com/watch?v="+k))));p=new LinearLayout.LayoutParams(-1,dp(44));p.topMargin=dp(10);body.addView(trailer,p);break;}}
+ JSONArray cast=d.optJSONObject("credits")!=null?d.optJSONObject("credits").optJSONArray("cast"):null;if(cast!=null){p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(24);body.addView(txt("CAST",16,W,true),p);for(int i=0;i<Math.min(12,cast.length());i++){JSONObject c=cast.optJSONObject(i);body.addView(txt(c.optString("name")+" · "+c.optString("character"),13,M,false));}}
+ TextView share=btn("SHARE TITLE",()->{Intent s=new Intent(Intent.ACTION_SEND);s.setType("text/plain");s.putExtra(Intent.EXTRA_TEXT,"https://aplexmovies.vercel.app/movie.html?id="+id+"&type="+type);startActivity(Intent.createChooser(s,"Share title"));});p=new LinearLayout.LayoutParams(-1,dp(44));p.topMargin=dp(20);body.addView(share,p);}
+ void play(String path){startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://embedmaster.link/"+path)));}
+ JSONObject get(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(15000);InputStream in=c.getInputStream();ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)b.write(buf,0,n);c.disconnect();return new JSONObject(b.toString("UTF-8"));}String enc(String s){try{return URLEncoder.encode(s,"UTF-8");}catch(Exception e){return s;}}
+ void checkUpdate(){new Thread(()->{try{JSONObject r=get("https://api.github.com/repos/zipsara169-a11y/new-aplex-movie/releases/latest");JSONArray a=r.optJSONArray("assets");if(a!=null)for(int i=0;i<a.length();i++){JSONObject x=a.optJSONObject(i);if(x.optString("name").endsWith(".apk")){String u=x.optString("browser_download_url");runOnUiThread(()->new AlertDialog.Builder(this).setTitle("APLEX Movies update").setMessage("A new version is available. Download it now?").setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(u)).show());break;}}}catch(Exception ignored){}}).start();}
+ void download(String u){try{DownloadManager.Request q=new DownloadManager.Request(Uri.parse(u));q.setTitle("APLEX Movies update");q.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);q.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"aplex-update.apk");DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);long n=dm.enqueue(q);BroadcastReceiver br=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)!=n)return;Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setData(dm.getUriForDownloadedFile(n));install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);unregisterReceiver(this);}};if(Build.VERSION.SDK_INT>=33)registerReceiver(br,new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(br,new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));}catch(Exception e){Toast.makeText(this,"Update download failed",1).show();}}
+ @Override public void onBackPressed(){home();}
 }
