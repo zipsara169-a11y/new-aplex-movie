@@ -1,5 +1,5 @@
 package com.aplexmovies.app;
-import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.*;import android.os.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;import org.json.*;import java.net.*;import java.io.*;import java.util.*;
+import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.*;import android.os.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;import android.webkit.*;import org.json.*;import java.net.*;import java.io.*;import java.util.*;
 public class MainActivity extends Activity{
  static final String API="https://api.themoviedb.org/3",KEY="2e45f250dd9649f9c4ac88eb2f62a624",IMG="https://image.tmdb.org/t/p/";static final int BG=0xff090a0f,P=0xff121827,R=0xffe50935,W=0xfff5f7fc,M=0xff9aa6ba;
  LinearLayout root,body,grid;EditText search;String media="movie",query="",sort="popularity.desc",type="movie";int page=1,total=1,id;boolean busy=false;ArrayList<JSONObject> items=new ArrayList<>();
