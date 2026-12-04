@@ -6,7 +6,16 @@ public class MainActivity extends Activity{
  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(12));return d;}
  TextView t(String s,int z,int c,boolean b){TextView v=new TextView(this);v.setText(s);v.setTextSize(z);v.setTextColor(c);if(b)v.setTypeface(null,1);return v;}LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(16);return l;}
  TextView btn(String s,Runnable a){TextView v=t(s,13,W,true);v.setGravity(17);v.setPadding(dp(12),dp(12),dp(12),dp(12));v.setBackground(shape(R));v.setOnClickListener(x->a.run());return v;}
- void frame(){root=col();root.setBackgroundColor(BG);setContentView(root);TextView brand=t("  APLEX  MOVIES",21,W,true);brand.setPadding(dp(16),dp(16),0,dp(16));brand.setBackgroundColor(0xff0d1320);root.addView(brand);ScrollView sc=new ScrollView(this);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));body=col();body.setPadding(dp(16),dp(16),dp(16),dp(24));sc.addView(body);}
+ void frame(){
+  root=col();root.setBackgroundColor(BG);setContentView(root);
+  TextView strip=t("●  APLEX CINEMA   /   DISCOVER SOMETHING WORTH WATCHING",9,0xffc9cad4,true);strip.setPadding(dp(18),dp(8),dp(12),dp(8));strip.setBackgroundColor(0xff11121a);root.addView(strip);
+  LinearLayout header=row();header.setPadding(dp(16),dp(13),dp(16),dp(13));header.setBackgroundColor(BG);
+  TextView brand=t("APLEX ",21,W,true),brandRed=t("MOVIES",21,R,true);header.addView(brand);header.addView(brandRed);
+  View gap=new View(this);header.addView(gap,new LinearLayout.LayoutParams(0,1,1));
+  TextView homeBtn=t("HOME",11,W,true);homeBtn.setPadding(dp(12),dp(9),dp(12),dp(9));homeBtn.setBackground(shape(P));homeBtn.setOnClickListener(v->home());header.addView(homeBtn);root.addView(header);
+  View divider=new View(this);divider.setBackgroundColor(0xff23242c);root.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
+  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));body=col();body.setPadding(dp(18),dp(20),dp(18),dp(28));sc.addView(body);
+ }
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);home();checkUpdate();}
  void home(){frame();body.addView(t("● APLEX CINEMA / DISCOVER SOMETHING WORTH WATCHING",10,R,true));TextView h=t("Popular movies.",27,W,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);body.addView(h,p);
  search=new EditText(this);search.setSingleLine(true);search.setTextColor(W);search.setHintTextColor(M);search.setHint("Search movies and TV shows…");search.setPadding(dp(12),0,dp(12),0);search.setBackground(shape(P));p=new LinearLayout.LayoutParams(-1,dp(50));p.topMargin=dp(16);body.addView(search,p);TextView sb=btn("SEARCH",()->searchNow());p=new LinearLayout.LayoutParams(-1,dp(44));p.topMargin=dp(8);body.addView(sb,p);search.setOnEditorActionListener((v,a,e)->{searchNow();return true;});
